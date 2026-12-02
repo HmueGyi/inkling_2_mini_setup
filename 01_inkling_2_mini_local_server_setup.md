@@ -71,7 +71,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
   --n-gpu-layers 8 --ctx-size 4096 \
-  --alias inkling-2-mini --host 127.0.0.1 --port 8080
+  --alias inkling-2-mini --host 127.0.0.1 --port 8081
 ```
 
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
@@ -88,7 +88,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 Terminal အသစ်တွင်:
 
 ```bash
-curl http://127.0.0.1:8080/v1/chat/completions \
+curl http://127.0.0.1:8081/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"မင်္ဂလာပါ"}],"max_tokens":128}'
 ```
