@@ -66,12 +66,16 @@ ls -l
 
 ```bash
 cd "$HOME/tools/inkling-llama"
+
 export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
+
 ./llama.cpp/llama-server \
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
   --n-gpu-layers 8 --ctx-size 4096 \
-  --alias inkling-2-mini --host 127.0.0.1 --port 8081
+  --alias inkling-2-mini \
+  --host 0.0.0.0 \
+  --port 8081
 ```
 
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
