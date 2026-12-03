@@ -1,0 +1,18 @@
+# Runtime dependencies for Inkling 2 Mini Tkinter Server App
+# Tested on Ubuntu 22.04 LTS (Python 3.10.12, x86_64)
+#
+# System prerequisites (apt, not PyPI):
+#   sudo apt install -y python3-venv python3-tk
+#
+# Note on ROS2 machines:
+#   Run pip / python with PYTHONPATH="" (handled automatically by setup_env.sh,
+#   run.sh, and app.py) so /opt/ros/... packages do not leak into .venv.
+
+psutil==7.2.2
+requests==2.34.2
+
+# Pinned transitive dependencies of requests (verified via `pip check`)
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.20
+urllib3==2.8.0

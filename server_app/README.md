@@ -1,0 +1,39 @@
+# $\color{#00c853}{\text{Inkling 2 Mini Local Server App}}$
+
+`Inkling 2 Mini` (`llama.cpp` CUDA 13 server) ကို မျက်လုံးအေးစေသော **Calm Dark Sage** အရောင်ဖြင့် ရိုးရှင်းစွာ run နိုင်သော single-file Tkinter application ([app.py](./app.py)) ဖြစ်သည်။
+
+![Inkling 2 Mini Local Server App](./assets/gui_app.png)
+
+## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
+
+- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည် (Folder တူ `mmproj*.gguf` ရှိပါက Vision အလိုအလျောက် ချိတ်ပေးသည်)။
+- **Context Size Dropdown (`2K` မှ `1M`)**: `32K`, `64K`, `128K`, `200K`, `256K`, `288K (294912) — Default`, `360K`, `512K`, `1M (1048576)` တို့ကို ရွေးနိုင်သလို `200K`, `1M` စသဖြင့် တိုက်ရိုက်ရိုက်ထည့်နိုင်သည်။
+- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: လိုအပ်သော KV Cache (`q8_0` / `q4_0` / `f16`)၊ Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console သာ ပါဝင်သည်။
+
+## $\color{red}{\text{အသုံးပြုပုံ}}$
+
+```bash
+cd /home/mr_robot/Desktop/Git/inkling_2_mini_setup/server_app
+./setup_env.sh   # ပထမအကြိမ် .venv နှင့် requirements.txt စစ်ရန်
+./run.sh         # GUI ဖွင့်ရန်
+```
+
+CLI စစ်ဆေးရန်-
+
+```bash
+./run.sh --check
+```
+
+## $\color{red}{\text{ဖိုင်ဖွဲ့စည်းပုံ}}$
+
+- [app.py](./app.py) — Self-contained Tkinter GUI နှင့် `llama-server` runner (အခြား local module မလိုပါ)
+- [requirements.txt](./requirements.txt) — Pinned dependencies (`psutil==7.2.2`, `requests==2.34.2`)
+- [setup_env.sh](./setup_env.sh) နှင့် [run.sh](./run.sh) — `.venv` တည်ဆောက်ရန်နှင့် app ဖွင့်ရန် scripts
+- [assets/gui_app.png](./assets/gui_app.png) — Application UI ပုံ
+
+## $\color{red}{\text{References}}$
+
+References:
+
+- [../01_inkling_2_mini_local_server_setup.md](../01_inkling_2_mini_local_server_setup.md)
+- [../To_Learn/01_inkling_2_mini_context_size_test.md](../To_Learn/01_inkling_2_mini_context_size_test.md)
