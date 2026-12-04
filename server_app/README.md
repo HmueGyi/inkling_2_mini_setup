@@ -7,8 +7,8 @@
 ## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
 
 - **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည် (Folder တူ `mmproj*.gguf` ရှိပါက Vision အလိုအလျောက် ချိတ်ပေးသည်)။
-- **Context Size Dropdown (`2K` မှ `1M`)**: `32K`, `64K`, `128K`, `200K`, `256K`, `288K (294912) — Default`, `360K`, `512K`, `1M (1048576)` တို့ကို ရွေးနိုင်သလို `200K`, `1M` စသဖြင့် တိုက်ရိုက်ရိုက်ထည့်နိုင်သည်။
-- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: လိုအပ်သော KV Cache (`q8_0` / `q4_0` / `f16`)၊ Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console သာ ပါဝင်သည်။
+- **Context Size Dropdown (`2K` မှ `1M`)**: 12 GB VRAM desktop အတွက် default သည် `128K (131072)` ဖြစ်ပြီး `q4_0` KV cache နှင့် `2048` max predict ကိုသုံးသည်။ MoE model များတွင် CPU expert weights ကို VRAM ထဲ auto-sized cache လုပ်ရန် `-cmoe --moe-cache-mib auto` သုံးသည် (ဒီ flag ပါသော llama.cpp build လိုအပ်သည်)။
+- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: လိုအပ်သော KV Cache (`q8_0` / `q4_0` / `f16`)၊ Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console သာ ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
 

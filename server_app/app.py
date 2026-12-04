@@ -43,21 +43,23 @@ import requests  # noqa: E402
 # ---------------------------------------------------------------------------
 HOME = Path.home()
 DEFAULT_WORK_DIR = HOME / "tools" / "inkling-llama"
+DEFAULT_SLOT_SAVE_PATH = DEFAULT_WORK_DIR / "slots"
 DEFAULT_CUDA_LIB_DIR = DEFAULT_WORK_DIR / "cuda13-libs" / "nvidia" / "cu13" / "lib"
 DEFAULT_SERVER_BIN = "./llama.cpp/llama-server"
 DEFAULT_MODELS_ROOT = HOME / "models"
 DEFAULT_MODEL_PATH = DEFAULT_MODELS_ROOT / "Inkling-2-Mini-GGUF" / "Inkling-2-Mini-UD-Q4_K_XL.gguf"
 
-DEFAULT_CTX_SIZE = 294912
+DEFAULT_CTX_SIZE = 131072
+DEFAULT_MAX_PREDICT = 2048
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
     (32768, "32K (32768)"),
     (65536, "64K (65536)"),
-    (131072, "128K (131072)"),
+    (131072, "128K (131072) — Default"),
     (204800, "200K (204800)"),
     (262144, "256K (262144)"),
-    (294912, "288K (294912) — Default"),
+    (294912, "288K (294912)"),
     (368640, "360K (368640)"),
     (524288, "512K (524288)"),
     (1048576, "1M (1048576)"),
@@ -173,11 +175,13 @@ class ServerConfig:
     model_path: Path = DEFAULT_MODEL_PATH
     use_vision: bool = True
     ctx_size: int = DEFAULT_CTX_SIZE
-    kv_type: str = "q8_0"
+    kv_type: str = "q4_0"
+    max_predict: int = DEFAULT_MAX_PREDICT
     host: str = "0.0.0.0"
     port: int = 8081
     alias: str = "inkling-2-mini"
     work_dir: Path = DEFAULT_WORK_DIR
+    slot_save_path: Path = DEFAULT_SLOT_SAVE_PATH
     cuda_lib_dir: Path = DEFAULT_CUDA_LIB_DIR
     server_bin: str = DEFAULT_SERVER_BIN
 
@@ -215,8 +219,13 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
             cfg.kv_type,
             "-ctv",
             cfg.kv_type,
+            "-cmoe",
+            "--moe-cache-mib",
+            "auto",
             "--parallel",
             "1",
+            "--n-predict",
+            str(cfg.max_predict),
         ]
     )
     if cfg.ctx_size >= 1048576 and mmproj is not None:
@@ -226,6 +235,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
         cmd.extend(["--alias", cfg.alias.strip()])
 
     cmd.extend(["--host", cfg.host, "--port", str(cfg.port)])
+    cmd.extend(["--slot-save-path", str(cfg.slot_save_path)])
     return cmd
 
 
@@ -275,7 +285,9 @@ def find_pid_on_port(port: int, exclude_pid: int | None = None) -> int | None:
             if exclude_pid is not None and pid == exclude_pid:
                 continue
             try:
-                for conn in proc.net_connections(kind="inet"):
+                process = psutil.Process(pid)
+                connections = getattr(process, "net_connections", process.connections)
+                for conn in connections(kind="inet"):
                     if conn.status == psutil.CONN_LISTEN and conn.laddr and conn.laddr.port == port:
                         return pid
             except (psutil.AccessDenied, psutil.NoSuchProcess):
@@ -386,6 +398,7 @@ class ServerRunner:
             if not cfg.model_path.is_file():
                 raise FileNotFoundError(f"Model file not found: {cfg.model_path}")
 
+            cfg.slot_save_path.mkdir(parents=True, exist_ok=True)
             cmd = build_server_command(cfg)
             cmd[0] = str(server_bin)
             env = build_process_env(cfg)
@@ -489,7 +502,7 @@ class SimpleInklingServerApp(tk.Tk):
 
         self.model_var = tk.StringVar(value=default_label)
         self.ctx_var = tk.StringVar(value=format_ctx_option(DEFAULT_CTX_SIZE))
-        self.kv_var = tk.StringVar(value="q8_0")
+        self.kv_var = tk.StringVar(value="q4_0")
         self.host_var = tk.StringVar(value="0.0.0.0")
         self.port_var = tk.StringVar(value="8081")
         self.alias_var = tk.StringVar(value=infer_alias(default_model))
@@ -781,7 +794,7 @@ class SimpleInklingServerApp(tk.Tk):
         # Helpful automatic KV adjustment for 512K / 1M on 12 GB VRAM
         if ctx >= 524288 and self.kv_var.get() == "q8_0":
             self.kv_var.set("q4_0")
-        elif ctx <= 294912 and self.kv_var.get() == "q4_0":
+        elif ctx > 131072 and ctx <= 294912 and self.kv_var.get() == "q4_0":
             self.kv_var.set("q8_0")
 
     def _read_config(self, strict: bool = True) -> ServerConfig | None:
@@ -799,7 +812,7 @@ class SimpleInklingServerApp(tk.Tk):
             model_path=self._resolve_selected_model(),
             use_vision=bool(self.vision_var.get()),
             ctx_size=ctx_size,
-            kv_type=self.kv_var.get().strip() or "q8_0",
+            kv_type=self.kv_var.get().strip() or "q4_0",
             host=self.host_var.get().strip() or "0.0.0.0",
             port=port,
             alias=self.alias_var.get().strip() or "inkling-2-mini",

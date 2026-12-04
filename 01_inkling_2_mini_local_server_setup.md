@@ -11,15 +11,16 @@ df -h "$HOME"       # Avail 25 GB အနည်းဆုံး
 
 ## $\color{red}{\text{၂။ llama.cpp ဒေါင်းရန်}}$
 
-RTX 3060 (`sm_86`) အတွက် အသေးဆုံး build `cuda13-older` (247 MiB) ကိုသုံးသည်။
+RTX 3060 (`sm_86`) အတွက် `cuda13-older` build ကိုသုံးသည်။ ဒီ build တွင် `--moe-cache-mib auto` ပါဝင်ရမည်။
 
 ```bash
 sudo apt install -y aria2
 mkdir -p "$HOME/tools/inkling-llama" && cd "$HOME/tools/inkling-llama"
 aria2c -x 16 -s 16 -c -o llama.tar.gz \
-  https://github.com/unslothai/llama.cpp/releases/download/b12649-mix-c7059d6/app-b12649-mix-c7059d6-linux-x64-cuda13-older.tar.gz
+  https://github.com/unslothai/llama.cpp/releases/download/b12966-mix-e49c75f/app-b12966-mix-e49c75f-linux-x64-cuda13-older.tar.gz
 mkdir -p llama.cpp && tar -xzf llama.tar.gz -C llama.cpp
 ./llama.cpp/llama-server --version
+./llama.cpp/llama-server --help | grep -- --moe-cache-mib
 ```
 
 ပြတ်သွားလျှင် `aria2c` command ကို ပြန် run ပါ (`-c` က ဆက်ယူသည်)။
@@ -71,14 +72,19 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 ./llama.cpp/llama-server \
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
-  --ctx-size 294912 \
+  --ctx-size 131072 \
+  --n-predict 2048 \
   --ubatch-size 256 \
-  -ctk q8_0 -ctv q8_0 \
+  -ctk q4_0 -ctv q4_0 \
+  -cmoe --moe-cache-mib auto \
   --parallel 1 \
   --alias inkling-2-mini \
   --host 0.0.0.0 \
-  --port 8081
+  --port 8081 \
+  --slot-save-path "$HOME/tools/inkling-llama/slots"
 ```
+
+`-cmoe --moe-cache-mib auto` က MoE expert weights ကို RAM ထဲထားပြီး မကြာခဏသုံးသော experts များကို GPU memory ထဲ auto-sized cache လုပ်ရန်ဖြစ်သည်။ RTX 3060 ၏ VRAM နေရာလွတ်ပေါ်မူတည်၍ generation ပိုမြန်နိုင်သော်လည်း တိကျသော tok/s ကို စက်ပေါ်တွင်တိုင်းတာရန်လိုသည်။ ဒီ option ပါသော b12966 build သို့မဟုတ် နောက်ပိုင်း build လိုအပ်သည်။
 
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
 
@@ -104,6 +110,6 @@ curl http://127.0.0.1:8081/v1/chat/completions \
 ## $\color{red}{\text{References}}$
 
 - [Unsloth — Inkling 2 Mini Run Guide](https://unsloth.ai/docs/models/inkling-2-mini)
-- [Unsloth llama.cpp release b12649-mix-c7059d6](https://github.com/unslothai/llama.cpp/releases/tag/b12649-mix-c7059d6)
+- [Unsloth llama.cpp release b12966-mix-e49c75f](https://github.com/unslothai/llama.cpp/releases/tag/b12966-mix-e49c75f)
 - [Unsloth — Inkling 2 Mini GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF)
 - [desktop_specs.md](desktop_specs.md) — စက် specification
