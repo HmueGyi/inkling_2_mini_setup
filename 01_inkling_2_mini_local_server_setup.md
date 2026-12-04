@@ -63,19 +63,18 @@ ls -l
 - `-Z` က URL နှစ်ခုကို ဖိုင်နှစ်ခုအဖြစ် ဒေါင်းစေသည် (မပါလျှင် ဖိုင်တစ်ခုတည်း၏ mirror ဟု ယူဆသည်)။
 - ပြီးလျှင် `Inkling-2-Mini-UD-Q4_K_XL.gguf` = `17629760736` byte၊ `mmproj-F16.gguf` = `639348160` byte ဖြစ်ရမည်။
 
-### $\color{cyan}{\text{ပိုမြန်သော coding model အဖြစ် Qwen ထည့်ရန်}}$
+### $\color{cyan}{\text{Coding နှင့် Vision အတွက် Qwen ထည့်ရန်}}$
 
-Inkling ကိုမဖျက်ဘဲ Qwen2.5-Coder-3B ကို သီးခြား folder ထဲထည့်ပါ။ `Q4_K_M` quant ဖိုင်သည် 2 GB ခန့်ဖြစ်ပြီး text-only ဖြစ်သောကြောင့် `mmproj` မလိုပါ။
+Inkling ကိုမဖျက်ဘဲ Qwen3-VL-4B ကို သီးခြား folder ထဲထည့်ပါ။ `Q4_K_M` model ဖိုင်သည် 2.5 GB ခန့်ဖြစ်ပြီး vision projector (`mmproj`) သည် 0.84 GB ခန့်ဖြစ်သည်။
 
 ```bash
-mkdir -p "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF"
-aria2c -x 16 -s 16 -c \
-  -d "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF" \
-  -o Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf \
-  https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf
+mkdir -p "$HOME/models/Qwen3-VL-4B-Instruct-GGUF" && cd "$HOME/models/Qwen3-VL-4B-Instruct-GGUF"
+aria2c -x 16 -s 16 -k 1M -c -Z \
+  https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf \
+  https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-F16.gguf
 ```
 
-Server GUI ကိုဖွင့်ပြီး **Model (.gguf)** dropdown မှ `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf` ကိုရွေးပါ။ GUI က alias ကို `qwen2.5-coder-3b-instruct` နှင့် context ကို `32K` အဖြစ် အလိုအလျောက်ပြောင်းပေးပါမယ်။ မြန်နှုန်းစမ်းရန် `32K` ကိုမပြောင်းဘဲထားပါ။ ဒီ model အတွက် `-cmoe` နဲ့ Inkling-specific reasoning flag မထည့်ပါ။ Qwen က coding အတွက် optimize လုပ်ထားသော model ဖြစ်သော်လည်း 100+ output tok/s ရမည်ဟု hardware ပေါ်မတိုင်းမီ အာမမခံနိုင်ပါ။
+Server GUI ကိုဖွင့်ပြီး **Model (.gguf)** dropdown မှ `Qwen3VL-4B-Instruct-Q4_K_M.gguf` ကိုရွေးပါ။ Folder တူမှာရှိတဲ့ `mmproj` ကို GUI ကအလိုအလျောက်ချိတ်ပြီး alias ကို `qwen3vl-4b-instruct`၊ context ကို `400K` သတ်မှတ်ပေးပါမယ်။ Model ရဲ့ native context က `256K` ဖြစ်ပြီး `400K` အတွက် YaRN `1.5625×` extension သုံးသည်။ Desktop မှာ RAM `64 GB` ရှိလို့ စမ်းနိုင်သော်လည်း `400K` ကို live benchmark မလုပ်ရသေးပါ။ Context အပြည့်နီးပါးကို အသုံးပြုလျှင် KV cache အတွက် system RAM အများအပြားသုံးပြီး generation နှေးနိုင်သလို OOM ဖြစ်နိုင်သည်။ အဲဒီလိုဖြစ်ပါက `256K` သို့ လျှော့ပါ။
 
 ## $\color{red}{\text{၅။ Server စတင်ရန်}}$
 
@@ -105,17 +104,21 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
 
-Qwen ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (`--mmproj`၊ `-cmoe` နှင့် `--reasoning-effort` မပါ)။
+Qwen3-VL ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (`-cmoe` နှင့် `--reasoning-effort` မပါ)။
 
 ```bash
 ./llama.cpp/llama-server \
-  --model "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF/Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf" \
-  --ctx-size 32768 \
+  --model "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q4_K_M.gguf" \
+  --mmproj "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/mmproj-Qwen3VL-4B-Instruct-F16.gguf" \
+  --ctx-size 409600 \
   --n-predict 2048 \
   --ubatch-size 256 \
   -ctk q4_0 -ctv q4_0 \
+  --rope-scaling yarn \
+  --rope-scale 1.5625 \
+  --yarn-orig-ctx 262144 \
   --parallel 1 \
-  --alias qwen2.5-coder-3b-instruct \
+  --alias qwen3vl-4b-instruct \
   --host 0.0.0.0 \
   --port 8081 \
   --slot-save-path "$HOME/tools/inkling-llama/slots"
@@ -130,7 +133,7 @@ Qwen ကို GUI မသုံးဘဲ command line မှ run လိုပါ
 
 ## $\color{red}{\text{၆။ စမ်းသပ်ရန်}}$
 
-Terminal အသစ်တွင် (`Qwen` သုံးပါက JSON ထဲက `model` ကို `qwen2.5-coder-3b-instruct` ပြောင်းပါ):
+Terminal အသစ်တွင် (`Qwen3-VL` သုံးပါက JSON ထဲက `model` ကို `qwen3vl-4b-instruct` ပြောင်းပါ):
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -145,5 +148,6 @@ curl http://127.0.0.1:8081/v1/chat/completions \
 - [Unsloth — Inkling 2 Mini Run Guide](https://unsloth.ai/docs/models/inkling-2-mini)
 - [Unsloth llama.cpp release b12966-mix-e49c75f](https://github.com/unslothai/llama.cpp/releases/tag/b12966-mix-e49c75f)
 - [Unsloth — Inkling 2 Mini GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF)
-- [Qwen2.5-Coder-3B-Instruct GGUF](https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF)
+- [Qwen3-VL-4B-Instruct GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF)
+- [Qwen3-VL-4B-Instruct model card](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct) — native `256K` context
 - [desktop_specs.md](desktop_specs.md) — စက် specification

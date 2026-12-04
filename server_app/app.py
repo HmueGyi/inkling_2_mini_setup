@@ -52,6 +52,9 @@ DEFAULT_MODEL_PATH = DEFAULT_MODELS_ROOT / "Inkling-2-Mini-GGUF" / "Inkling-2-Mi
 DEFAULT_CTX_SIZE = 131072
 DEFAULT_MAX_PREDICT = 2048
 DEFAULT_REASONING_EFFORT = "low"
+QWEN3_VL_MODEL_NAME = "qwen3vl-4b-instruct"
+QWEN3_VL_NATIVE_CTX_SIZE = 262144
+QWEN3_VL_DEFAULT_CTX_SIZE = 409600
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
@@ -62,6 +65,7 @@ CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (262144, "256K (262144)"),
     (294912, "288K (294912)"),
     (368640, "360K (368640)"),
+    (409600, "400K (409600)"),
     (524288, "512K (524288)"),
     (1048576, "1M (1048576)"),
 )
@@ -165,8 +169,8 @@ def infer_alias(model_path: Path) -> str:
 
 
 def default_context_size(model_path: Path) -> int:
-    if "qwen2.5-coder-3b-instruct" in model_path.name.lower():
-        return 32768
+    if QWEN3_VL_MODEL_NAME in model_path.name.lower():
+        return QWEN3_VL_DEFAULT_CTX_SIZE
     return DEFAULT_CTX_SIZE
 
 
@@ -220,6 +224,18 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
     cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", "256", "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
     if is_inkling_model:
         cmd.extend(["-cmoe", "--moe-cache-mib", "auto", "--reasoning-effort", DEFAULT_REASONING_EFFORT])
+    elif QWEN3_VL_MODEL_NAME in cfg.model_path.name.lower() and cfg.ctx_size > QWEN3_VL_NATIVE_CTX_SIZE:
+        rope_scale = cfg.ctx_size / QWEN3_VL_NATIVE_CTX_SIZE
+        cmd.extend(
+            [
+                "--rope-scaling",
+                "yarn",
+                "--rope-scale",
+                f"{rope_scale:g}",
+                "--yarn-orig-ctx",
+                str(QWEN3_VL_NATIVE_CTX_SIZE),
+            ]
+        )
     cmd.extend(["--parallel", "1", "--n-predict", str(cfg.max_predict)])
     if cfg.ctx_size >= 1048576 and mmproj is not None:
         cmd.append("--no-mmproj-offload")
