@@ -1,16 +1,18 @@
-# $\color{#00c853}{\text{Inkling 2 Mini Local Server App}}$
+# $\color{#00c853}{\text{Local GGUF Model Server App}}$
 
-`Inkling 2 Mini` (`llama.cpp` CUDA 13 server) ကို မျက်လုံးအေးစေသော **Calm Dark Sage** အရောင်ဖြင့် ရိုးရှင်းစွာ run နိုင်သော single-file Tkinter application ([app.py](./app.py)) ဖြစ်သည်။
+`llama.cpp` CUDA 13 server ပေါ်က GGUF model များကို **Calm Dark Sage** အရောင်ဖြင့် ရိုးရှင်းစွာ run နိုင်သော single-file Tkinter application ([app.py](./app.py)) ဖြစ်သည်။
 
-![Inkling 2 Mini Local Server App](./assets/gui_app.png)
+![Local GGUF Model Server](./assets/gui_app.png)
 
 ## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
 
-- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည် (Folder တူ `mmproj*.gguf` ရှိပါက Vision အလိုအလျောက် ချိတ်ပေးသည်)။
-- **Context Size Dropdown (`2K` မှ `1M`)**: 12 GB VRAM desktop အတွက် default သည် `128K (131072)` ဖြစ်ပြီး `q4_0` KV cache နှင့် `2048` max predict ကိုသုံးသည်။ MoE model များတွင် CPU expert weights ကို VRAM ထဲ auto-sized cache လုပ်ရန် `-cmoe --moe-cache-mib auto` သုံးသည် (ဒီ flag ပါသော llama.cpp build လိုအပ်သည်)။
+- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည်။ Model ရွေးချယ်မှုအလိုက် server alias နှင့် context default ပြောင်းပေးသည် (Qwen2.5-Coder-3B အတွက် `32K`)။ Folder တူ `mmproj*.gguf` ရှိပါက Vision အလိုအလျောက် ချိတ်ပေးသည်။
+- **Context Size Dropdown (`2K` မှ `1M`)**: 12 GB VRAM desktop အတွက် default သည် `128K (131072)` ဖြစ်ပြီး `q4_0` KV cache, `2048` max predict နှင့် low reasoning effort ကိုသုံးသည်။ MoE model များတွင် CPU expert weights ကို VRAM ထဲ auto-sized cache လုပ်ရန် `-cmoe --moe-cache-mib auto` သုံးသည် (ဒီ flag ပါသော llama.cpp build လိုအပ်သည်)။
 - **ရိုးရှင်းသော ထိန်းချုပ်မှု**: လိုအပ်သော KV Cache (`q8_0` / `q4_0` / `f16`)၊ Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console သာ ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
+
+Qwen ကိုသုံးလိုလျှင် [setup guide](../01_inkling_2_mini_local_server_setup.md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
 
 ```bash
 cd /home/mr_robot/Desktop/Git/inkling_2_mini_setup/server_app

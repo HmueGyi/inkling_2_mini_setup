@@ -51,6 +51,7 @@ DEFAULT_MODEL_PATH = DEFAULT_MODELS_ROOT / "Inkling-2-Mini-GGUF" / "Inkling-2-Mi
 
 DEFAULT_CTX_SIZE = 131072
 DEFAULT_MAX_PREDICT = 2048
+DEFAULT_REASONING_EFFORT = "low"
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
@@ -163,6 +164,12 @@ def infer_alias(model_path: Path) -> str:
     return stem.lower() or model_path.stem.lower()
 
 
+def default_context_size(model_path: Path) -> int:
+    if "qwen2.5-coder-3b-instruct" in model_path.name.lower():
+        return 32768
+    return DEFAULT_CTX_SIZE
+
+
 def format_model_label(path: Path) -> str:
     if path.is_file():
         gib = path.stat().st_size / (1024**3)
@@ -179,7 +186,7 @@ class ServerConfig:
     max_predict: int = DEFAULT_MAX_PREDICT
     host: str = "0.0.0.0"
     port: int = 8081
-    alias: str = "inkling-2-mini"
+    alias: str = ""
     work_dir: Path = DEFAULT_WORK_DIR
     slot_save_path: Path = DEFAULT_SLOT_SAVE_PATH
     cuda_lib_dir: Path = DEFAULT_CUDA_LIB_DIR
@@ -205,34 +212,21 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
         "--model",
         str(cfg.model_path),
     ]
+    is_inkling_model = "inkling-2-mini" in str(cfg.model_path).lower()
     mmproj = cfg.mmproj_path()
     if mmproj is not None:
         cmd.extend(["--mmproj", str(mmproj)])
 
-    cmd.extend(
-        [
-            "--ctx-size",
-            str(cfg.ctx_size),
-            "--ubatch-size",
-            "256",
-            "-ctk",
-            cfg.kv_type,
-            "-ctv",
-            cfg.kv_type,
-            "-cmoe",
-            "--moe-cache-mib",
-            "auto",
-            "--parallel",
-            "1",
-            "--n-predict",
-            str(cfg.max_predict),
-        ]
-    )
+    cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", "256", "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
+    if is_inkling_model:
+        cmd.extend(["-cmoe", "--moe-cache-mib", "auto", "--reasoning-effort", DEFAULT_REASONING_EFFORT])
+    cmd.extend(["--parallel", "1", "--n-predict", str(cfg.max_predict)])
     if cfg.ctx_size >= 1048576 and mmproj is not None:
         cmd.append("--no-mmproj-offload")
 
-    if cfg.alias.strip():
-        cmd.extend(["--alias", cfg.alias.strip()])
+    alias = cfg.alias.strip() or infer_alias(cfg.model_path)
+    if alias:
+        cmd.extend(["--alias", alias])
 
     cmd.extend(["--host", cfg.host, "--port", str(cfg.port)])
     cmd.extend(["--slot-save-path", str(cfg.slot_save_path)])
@@ -488,7 +482,7 @@ class SimpleInklingServerApp(tk.Tk):
         self._last_probe = ProbeStatus()
         self._status_queue: queue.Queue[tuple[ProbeStatus, str]] = queue.Queue(maxsize=2)
 
-        self.title("Inkling 2 Mini — Local Server")
+        self.title("Local GGUF Model Server")
         self.geometry("860x580")
         self.minsize(740, 480)
         self.configure(bg=PALETTE["bg_main"])
@@ -501,7 +495,7 @@ class SimpleInklingServerApp(tk.Tk):
         default_label = next(iter(self.model_map.keys()), str(DEFAULT_MODEL_PATH))
 
         self.model_var = tk.StringVar(value=default_label)
-        self.ctx_var = tk.StringVar(value=format_ctx_option(DEFAULT_CTX_SIZE))
+        self.ctx_var = tk.StringVar(value=format_ctx_option(default_context_size(default_model)))
         self.kv_var = tk.StringVar(value="q4_0")
         self.host_var = tk.StringVar(value="0.0.0.0")
         self.port_var = tk.StringVar(value="8081")
@@ -622,7 +616,7 @@ class SimpleInklingServerApp(tk.Tk):
 
         left_h = ttk.Frame(header, style="Main.TFrame")
         left_h.grid(row=0, column=0, sticky="w")
-        ttk.Label(left_h, text="Inkling 2 Mini — Local Server", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(left_h, text="Local GGUF Model Server", style="Title.TLabel").pack(anchor="w")
         ttk.Label(left_h, textvariable=self.hw_var, style="Sub.TLabel").pack(anchor="w", pady=(2, 0))
 
         self.status_badge = tk.Label(
@@ -758,6 +752,7 @@ class SimpleInklingServerApp(tk.Tk):
     def _on_model_changed(self, _event: object = None) -> None:
         model_path = self._resolve_selected_model()
         self.alias_var.set(infer_alias(model_path))
+        self.ctx_var.set(format_ctx_option(default_context_size(model_path)))
         self._sync_vision_checkbox()
 
     def _sync_vision_checkbox(self) -> None:
@@ -815,7 +810,7 @@ class SimpleInklingServerApp(tk.Tk):
             kv_type=self.kv_var.get().strip() or "q4_0",
             host=self.host_var.get().strip() or "0.0.0.0",
             port=port,
-            alias=self.alias_var.get().strip() or "inkling-2-mini",
+            alias=self.alias_var.get().strip() or infer_alias(self._resolve_selected_model()),
         )
 
     def _update_cmd_summary(self) -> None:
@@ -1058,7 +1053,7 @@ def run_cli_check() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Simple Inkling 2 Mini Local Server GUI")
+    parser = argparse.ArgumentParser(description="Simple local GGUF model server GUI")
     parser.add_argument("--check", action="store_true", help="Check paths and live server status, then exit.")
     args = parser.parse_args()
 

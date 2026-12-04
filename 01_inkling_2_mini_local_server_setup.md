@@ -63,6 +63,20 @@ ls -l
 - `-Z` က URL နှစ်ခုကို ဖိုင်နှစ်ခုအဖြစ် ဒေါင်းစေသည် (မပါလျှင် ဖိုင်တစ်ခုတည်း၏ mirror ဟု ယူဆသည်)။
 - ပြီးလျှင် `Inkling-2-Mini-UD-Q4_K_XL.gguf` = `17629760736` byte၊ `mmproj-F16.gguf` = `639348160` byte ဖြစ်ရမည်။
 
+### $\color{cyan}{\text{ပိုမြန်သော coding model အဖြစ် Qwen ထည့်ရန်}}$
+
+Inkling ကိုမဖျက်ဘဲ Qwen2.5-Coder-3B ကို သီးခြား folder ထဲထည့်ပါ။ `Q4_K_M` quant ဖိုင်သည် 2 GB ခန့်ဖြစ်ပြီး text-only ဖြစ်သောကြောင့် `mmproj` မလိုပါ။
+
+```bash
+mkdir -p "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF"
+aria2c -x 16 -s 16 -c \
+  -d "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF" \
+  -o Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf \
+  https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf
+```
+
+Server GUI ကိုဖွင့်ပြီး **Model (.gguf)** dropdown မှ `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf` ကိုရွေးပါ။ GUI က alias ကို `qwen2.5-coder-3b-instruct` နှင့် context ကို `32K` အဖြစ် အလိုအလျောက်ပြောင်းပေးပါမယ်။ မြန်နှုန်းစမ်းရန် `32K` ကိုမပြောင်းဘဲထားပါ။ ဒီ model အတွက် `-cmoe` နဲ့ Inkling-specific reasoning flag မထည့်ပါ။ Qwen က coding အတွက် optimize လုပ်ထားသော model ဖြစ်သော်လည်း 100+ output tok/s ရမည်ဟု hardware ပေါ်မတိုင်းမီ အာမမခံနိုင်ပါ။
+
 ## $\color{red}{\text{၅။ Server စတင်ရန်}}$
 
 ```bash
@@ -74,6 +88,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
   --ctx-size 131072 \
   --n-predict 2048 \
+  --reasoning-effort low \
   --ubatch-size 256 \
   -ctk q4_0 -ctv q4_0 \
   -cmoe --moe-cache-mib auto \
@@ -86,7 +101,25 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 `-cmoe --moe-cache-mib auto` က MoE expert weights ကို RAM ထဲထားပြီး မကြာခဏသုံးသော experts များကို GPU memory ထဲ auto-sized cache လုပ်ရန်ဖြစ်သည်။ RTX 3060 ၏ VRAM နေရာလွတ်ပေါ်မူတည်၍ generation ပိုမြန်နိုင်သော်လည်း တိကျသော tok/s ကို စက်ပေါ်တွင်တိုင်းတာရန်လိုသည်။ ဒီ option ပါသော b12966 build သို့မဟုတ် နောက်ပိုင်း build လိုအပ်သည်။
 
+`--reasoning-effort low` က client က effort မသတ်မှတ်သည့်အခါ reasoning ကို low အဆင့်မှာထားသည်။ Chat လုပ်ရာတွင် **Ask** mode သည် ရိုးရိုးမေးခွန်းအတွက် ပိုသင့်တော်ပြီး **Agent** mode က tool definitions နှင့် system prompt အပိုများကြောင့် prompt prefill ပိုကြာနိုင်သည်။
+
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
+
+Qwen ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (`--mmproj`၊ `-cmoe` နှင့် `--reasoning-effort` မပါ)။
+
+```bash
+./llama.cpp/llama-server \
+  --model "$HOME/models/Qwen2.5-Coder-3B-Instruct-GGUF/Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf" \
+  --ctx-size 32768 \
+  --n-predict 2048 \
+  --ubatch-size 256 \
+  -ctk q4_0 -ctv q4_0 \
+  --parallel 1 \
+  --alias qwen2.5-coder-3b-instruct \
+  --host 0.0.0.0 \
+  --port 8081 \
+  --slot-save-path "$HOME/tools/inkling-llama/slots"
+```
 
 | ပြဿနာ | ဖြေရှင်းနည်း |
 |---|---|
@@ -97,7 +130,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 ## $\color{red}{\text{၆။ စမ်းသပ်ရန်}}$
 
-Terminal အသစ်တွင်:
+Terminal အသစ်တွင် (`Qwen` သုံးပါက JSON ထဲက `model` ကို `qwen2.5-coder-3b-instruct` ပြောင်းပါ):
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -112,4 +145,5 @@ curl http://127.0.0.1:8081/v1/chat/completions \
 - [Unsloth — Inkling 2 Mini Run Guide](https://unsloth.ai/docs/models/inkling-2-mini)
 - [Unsloth llama.cpp release b12966-mix-e49c75f](https://github.com/unslothai/llama.cpp/releases/tag/b12966-mix-e49c75f)
 - [Unsloth — Inkling 2 Mini GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF)
+- [Qwen2.5-Coder-3B-Instruct GGUF](https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF)
 - [desktop_specs.md](desktop_specs.md) — စက် specification
