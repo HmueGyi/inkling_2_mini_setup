@@ -53,14 +53,17 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 ```bash
 mkdir -p "$HOME/models/Inkling-2-Mini-GGUF" && cd "$HOME/models/Inkling-2-Mini-GGUF"
-aria2c -x 16 -s 16 -k 1M -c -Z \
-  https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-UD-Q4_K_XL.gguf \
+aria2c -x 16 -s 16 -k 1M -c \
+  -o Inkling-2-Mini-UD-Q4_K_XL.gguf \
+  https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-UD-Q4_K_XL.gguf
+aria2c -x 16 -s 16 -k 1M -c \
+  -o mmproj-F16.gguf \
   https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/main/mmproj-F16.gguf
 ls -l
 ```
 
 - ပြတ်သွားလျှင် အလားတူ command ကို ပြန် run ပါ (`-c` က ဆက်ယူသည်)။
-- `-Z` က URL နှစ်ခုကို ဖိုင်နှစ်ခုအဖြစ် ဒေါင်းစေသည် (မပါလျှင် ဖိုင်တစ်ခုတည်း၏ mirror ဟု ယူဆသည်)။
+- URL တစ်ခုချင်းစီတွင် `-o` ဖြင့် အပြီးအပိုင် ဖိုင်နာမည် သတ်မှတ်ထားသောကြောင့် Hugging Face redirect ကြောင့် hash filename ဖြစ်မည်မဟုတ်ပါ။
 - ပြီးလျှင် `Inkling-2-Mini-UD-Q4_K_XL.gguf` = `17629760736` byte၊ `mmproj-F16.gguf` = `639348160` byte ဖြစ်ရမည်။
 
 ### $\color{cyan}{\text{Coding နှင့် Vision အတွက် Qwen ထည့်ရန်}}$
@@ -69,8 +72,11 @@ Inkling ကိုမဖျက်ဘဲ Qwen3-VL-4B ကို သီးခြာ�
 
 ```bash
 mkdir -p "$HOME/models/Qwen3-VL-4B-Instruct-GGUF" && cd "$HOME/models/Qwen3-VL-4B-Instruct-GGUF"
-aria2c -x 16 -s 16 -k 1M -c -Z \
-  https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf \
+aria2c -x 16 -s 16 -k 1M -c \
+  -o Qwen3VL-4B-Instruct-Q4_K_M.gguf \
+  https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf
+aria2c -x 16 -s 16 -k 1M -c \
+  -o mmproj-Qwen3VL-4B-Instruct-F16.gguf \
   https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-F16.gguf
 ```
 
